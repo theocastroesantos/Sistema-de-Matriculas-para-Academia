@@ -20,9 +20,10 @@ class EntidadeDAO(Generic[E]):
         if not isinstance(entidade, Entidade):
             raise PersistenceException("salvar", "objeto não instanciado em entidade", entidade)
 
-        if entidade in self._entidades:
-            raise PersistenceException("salvar", "entidade já existe no conjunto", entidade.id)
-
+        for entidades in self._entidades:
+            if entidades.id == entidade.id:
+                raise PersistenceException("salvar", "entidade já existe no conjunto", entidade.matricula)
+              
         try:
             self._entidades.add(entidade)
         except Exception as erro:

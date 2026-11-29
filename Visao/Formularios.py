@@ -13,6 +13,7 @@ class CampoFormulario:
     opcoes: Callable[[], Sequence[object]] | None = None
     exibir_opcao: Callable[[object], str] = str
     mensagem_sem_opcoes: str | None = None
+    filtro: str | None = None
 
 
 ColunaTabela = tuple[str, Callable[[object], object]]
@@ -87,6 +88,18 @@ class FormularioCadastro(ttk.Frame):
 
             if campo.opcoes is None:
                 entrada = ttk.Entry(formulario)
+                if campo.filtro is not None:
+                    entrada.configure(
+                        validate="key",
+                        validatecommand=(
+                            formulario.register(
+                                lambda texto, filtro=campo.filtro: self._validar_texto(
+                                    texto, filtro
+                                )
+                            ),
+                            "%P",
+                        ),
+                    )
             else:
                 entrada = ttk.Combobox(formulario, state="readonly")
                 self.opcoes_por_campo[campo.chave] = {}
@@ -240,6 +253,17 @@ class FormularioCadastro(ttk.Frame):
             else:
                 entrada.delete(0, "end")
 
+    @staticmethod
+    def _validar_texto(texto: str, filtro: str) -> bool:
+        if texto == "":
+            return True
+        if filtro == "numeros":
+            return texto.isdigit()
+            
+        if filtro == "letras":
+            return all(caractere.isalpha() or caractere.isspace() for caractere in texto)
+        return True
+
     def _mostrar_status(self, texto: str, erro: bool = False) -> None:
         self.status.configure(
             text=texto,
@@ -300,8 +324,8 @@ def construir_formularios(dao_controller) -> dict[str, Callable]:
             "Informe os dados do aluno para adicioná-lo ao sistema.",
             dao_aluno,
             (
-                CampoFormulario("nome", "Nome"),
-                CampoFormulario("matricula", "Matrícula"),
+                CampoFormulario("nome", "Nome", filtro="letras"),
+                CampoFormulario("matricula", "Matrícula", filtro="numeros"),
             ),
             (
                 ("ID", lambda aluno: aluno.id),
@@ -317,7 +341,7 @@ def construir_formularios(dao_controller) -> dict[str, Callable]:
             "Informe os dados profissionais do instrutor.",
             dao_instrutor,
             (
-                CampoFormulario("nome", "Nome"),
+                CampoFormulario("nome", "Nome", filtro="letras"),
                 CampoFormulario("cref", "CREF"),
             ),
             (
@@ -334,8 +358,10 @@ def construir_formularios(dao_controller) -> dict[str, Callable]:
             "Cadastre um exercício e seu grupo muscular.",
             dao_exercicio,
             (
-                CampoFormulario("nome", "Nome"),
-                CampoFormulario("grupo_muscular", "Grupo muscular"),
+                CampoFormulario("nome", "Nome", filtro="letras"),
+                CampoFormulario(
+                    "grupo_muscular", "Grupo muscular", filtro="letras"
+                ),
             ),
             (
                 ("ID", lambda exercicio: exercicio.id),
@@ -399,10 +425,16 @@ def construir_formularios(dao_controller) -> dict[str, Callable]:
                     mensagem_sem_opcoes="Cadastre um exercício antes de adicionar itens.",
                 ),
                 CampoFormulario(
-                    "series", "Séries", conversor=texto_positivo
+                    "series",
+                    "Séries",
+                    conversor=texto_positivo,
+                    filtro="numeros",
                 ),
                 CampoFormulario(
-                    "repeticoes", "Repetições", conversor=texto_positivo
+                    "repeticoes",
+                    "Repetições",
+                    conversor=texto_positivo,
+                    filtro="numeros",
                 ),
             ),
             (
