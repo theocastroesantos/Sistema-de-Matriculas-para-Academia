@@ -28,8 +28,7 @@ class Entidade(ABC):
     @property # 
     def id(self) -> int:
         return self.__id
-
-    @abstractmethod
+        
     def __str__(self) -> str:
         return f"id={self.id}"
 
