@@ -499,271 +499,48 @@ def texto_positivo(texto: str) -> int:
     return valor
 
 
+def criar_formulario(
+    dao_controller,
+    titulo: str,
+    descricao: str,
+    tipo_entidade: type,
+    campos: Sequence[CampoFormulario],
+    colunas: Sequence[ColunaTabela],
+    criar_entidade: CriadorEntidade,
+    salvar_entidade: SalvarEntidade | None = None,
+    atualizar_entidade: AtualizarEntidade | None = None,
+    apagar_entidade: ApagarEntidade | None = None,
+    carregar_entidades: CarregarEntidades | None = None,
+    buscar_entidade: BuscarEntidade | None = None,
+) -> Callable:
+    return lambda parent: FormularioCadastro(
+        parent,
+        titulo,
+        descricao,
+        dao_controller,
+        tipo_entidade,
+        campos,
+        colunas,
+        criar_entidade,
+        salvar_entidade,
+        atualizar_entidade,
+        apagar_entidade,
+        carregar_entidades,
+        buscar_entidade,
+    )
+
+
 def construir_formularios(dao_controller) -> dict[str, Callable]:
-    from Entidade.Aluno import Aluno
-    from Entidade.Exercicio import Exercicio
-    from Entidade.FichaTreino import FichaTreino
-    from Entidade.Instrutor import Instrutor
-    from Entidade.ItemFicha import ItemFicha
-
-    def criar_formulario(
-        titulo: str,
-        descricao: str,
-        tipo_entidade: type,
-        campos: Sequence[CampoFormulario],
-        colunas: Sequence[ColunaTabela],
-        criar_entidade: CriadorEntidade,
-        salvar_entidade: SalvarEntidade | None = None,
-        atualizar_entidade: AtualizarEntidade | None = None,
-        apagar_entidade: ApagarEntidade | None = None,
-        carregar_entidades: CarregarEntidades | None = None,
-        buscar_entidade: BuscarEntidade | None = None,
-    ) -> Callable:
-        return lambda parent: FormularioCadastro(
-            parent,
-            titulo,
-            descricao,
-            dao_controller,
-            tipo_entidade,
-            campos,
-            colunas,
-            criar_entidade,
-            salvar_entidade,
-            atualizar_entidade,
-            apagar_entidade,
-            carregar_entidades,
-            buscar_entidade,
-        )
-
-    def atualizar_ficha(ficha: FichaTreino, valores: Mapping[str, object]) -> None:
-        try:
-            ficha_antiga = dao_controller.buscar(FichaTreino, ficha.id)
-        except PersistenceException as erro:
-            raise PersistenceException("atualizar", erro.problema, erro.valor) from erro
-        ficha.itens = list(ficha_antiga.itens)
-        dao_controller.atualizar(ficha)
-        dao_controller.persistir(FichaTreino, ficha.getNameModel())
-
-    def carregar_itens_ficha() -> list[ItemFicha]:
-        itens: list[ItemFicha] = []
-        for ficha in listar_registros(dao_controller, FichaTreino):
-            for item in ficha.itens:
-                itens.append(item)
-        return sorted(itens)
-
-    def buscar_item_ficha(id_item: int) -> ItemFicha:
-        for ficha in listar_registros(dao_controller, FichaTreino):
-            for item in ficha.itens:
-                if type(item.id) is type(id_item) and item.id == id_item:
-                    return item
-        raise PersistenceException("buscar", "entidade não encontrada", id_item)
-
-    def salvar_item_ficha(item: ItemFicha, valores: Mapping[str, object]) -> None:
-        for existente in carregar_itens_ficha():
-            if existente.id == item.id:
-                raise PersistenceException("salvar", "entidade já existe no conjunto", item.id)
-        ficha = valores["ficha"]
-        ficha.adicionar_item(item)
-        try:
-            dao_controller.persistir(FichaTreino, "Ficha")
-        except Exception:
-            if item in ficha.itens:
-                ficha.itens.remove(item)
-            raise
-
-    def atualizar_item_ficha(item: ItemFicha, valores: Mapping[str, object]) -> None:
-        ficha_destino = valores["ficha"]
-        ficha_origem = None
-        indice_origem = -1
-        for ficha in listar_registros(dao_controller, FichaTreino):
-            for idx, existente in enumerate(ficha.itens):
-                if existente.id == item.id:
-                    ficha_origem = ficha
-                    indice_origem = idx
-                    break
-            if ficha_origem is not None:
-                break
-        if ficha_origem is None:
-            raise PersistenceException("atualizar", "entidade não encontrada", item.id)
-
-        item_antigo = ficha_origem.itens[indice_origem]
-        if ficha_origem is ficha_destino:
-            item.id_ficha = ficha_destino.id
-            ficha_origem.itens[indice_origem] = item
-        else:
-            ficha_origem.itens.pop(indice_origem)
-            ficha_destino.adicionar_item(item)
-
-        try:
-            dao_controller.persistir(FichaTreino, "Ficha")
-        except Exception:
-            if ficha_origem is ficha_destino:
-                ficha_origem.itens[indice_origem] = item_antigo
-            else:
-                if item in ficha_destino.itens:
-                    ficha_destino.itens.remove(item)
-                ficha_origem.itens.insert(indice_origem, item_antigo)
-            raise
-
-    def apagar_item_ficha(id_item: int) -> ItemFicha:
-        for ficha in listar_registros(dao_controller, FichaTreino):
-            for idx, item in enumerate(ficha.itens):
-                if type(item.id) is type(id_item) and item.id == id_item:
-                    removido = ficha.itens.pop(idx)
-                    try:
-                        dao_controller.persistir(FichaTreino, "Ficha")
-                    except Exception:
-                        ficha.itens.insert(idx, removido)
-                        raise
-                    return removido
-        raise PersistenceException("apagar", "entidade não encontrada", id_item)
+    from Visao.FormularioAluno import construir_formulario as construir_aluno
+    from Visao.FormularioExercicio import construir_formulario as construir_exercicio
+    from Visao.FormularioFichaTreino import construir_formulario as construir_ficha
+    from Visao.FormularioInstrutor import construir_formulario as construir_instrutor
+    from Visao.FormularioItemFicha import construir_formulario as construir_item_ficha
 
     return {
-        "Aluno": criar_formulario(
-            "Cadastro de aluno",
-            "Informe os dados do aluno para adicioná-lo ao sistema.",
-            Aluno,
-            (
-                CampoFormulario("nome", "Nome", filtro="letras"),
-                CampoFormulario("matricula", "Matrícula", filtro="numeros"),
-            ),
-            (
-                ("ID", lambda aluno: aluno.id),
-                ("Nome", lambda aluno: aluno.nome),
-                ("Matrícula", lambda aluno: aluno.matricula),
-            ),
-            lambda novo_id, valores: Aluno(
-                novo_id, valores["nome"], valores["matricula"]
-            ),
-        ),
-        "Instrutor": criar_formulario(
-            "Cadastro de instrutor",
-            "Informe os dados profissionais do instrutor.",
-            Instrutor,
-            (
-                CampoFormulario("nome", "Nome", filtro="letras"),
-                CampoFormulario("cref", "CREF"),
-            ),
-            (
-                ("ID", lambda instrutor: instrutor.id),
-                ("Nome", lambda instrutor: instrutor.nome),
-                ("CREF", lambda instrutor: instrutor.cref),
-            ),
-            lambda novo_id, valores: Instrutor(
-                novo_id, valores["nome"], valores["cref"]
-            ),
-        ),
-        "Exercício": criar_formulario(
-            "Cadastro de exercício",
-            "Cadastre um exercício e seu grupo muscular.",
-            Exercicio,
-            (
-                CampoFormulario("nome", "Nome", filtro="letras"),
-                CampoFormulario(
-                    "grupo_muscular", "Grupo muscular", filtro="letras"
-                ),
-            ),
-            (
-                ("ID", lambda exercicio: exercicio.id),
-                ("Nome", lambda exercicio: exercicio.nome),
-                ("Grupo muscular", lambda exercicio: exercicio.grupo_muscular),
-            ),
-            lambda novo_id, valores: Exercicio(
-                novo_id, valores["nome"], valores["grupo_muscular"]
-            ),
-        ),
-        "Ficha": criar_formulario(
-            "Cadastro de ficha de treino",
-            "Selecione o aluno e o instrutor responsáveis pela ficha.",
-            FichaTreino,
-            (
-                CampoFormulario(
-                    "aluno",
-                    "Aluno",
-                    opcoes=lambda: listar_registros(dao_controller, Aluno),
-                    exibir_opcao=lambda aluno: f"{aluno.id} | {aluno.nome}",
-                    mensagem_sem_opcoes="Cadastre um aluno antes de criar uma ficha.",
-                ),
-                CampoFormulario(
-                    "instrutor",
-                    "Instrutor",
-                    opcoes=lambda: listar_registros(dao_controller, Instrutor),
-                    exibir_opcao=lambda instrutor: f"{instrutor.id} | {instrutor.nome}",
-                    mensagem_sem_opcoes="Cadastre um instrutor antes de criar uma ficha.",
-                ),
-            ),
-            (
-                ("ID", lambda ficha: ficha.id),
-                ("Aluno", lambda ficha: getattr(ficha.aluno, "nome", "")),
-                ("Instrutor", lambda ficha: getattr(ficha.instrutor, "nome", "")),
-            ),
-            lambda novo_id, valores: FichaTreino(
-                novo_id,
-                aluno=valores["aluno"],
-                instrutor=valores["instrutor"],
-            ),
-            atualizar_entidade=atualizar_ficha,
-        ),
-        "Item Ficha": criar_formulario(
-            "Cadastro de item da ficha",
-            "Escolha uma ficha e um exercício, depois informe séries e repetições.",
-            ItemFicha,
-            (
-                CampoFormulario(
-                    "ficha",
-                    "Ficha",
-                    opcoes=lambda: listar_registros(dao_controller, FichaTreino),
-                    exibir_opcao=lambda ficha: (
-                        f"{ficha.id} | {getattr(ficha.aluno, 'nome', 'Aluno')}"
-                    ),
-                    mensagem_sem_opcoes="Cadastre uma ficha antes de adicionar itens.",
-                    obter_valor=lambda item: next(
-                        (
-                            ficha
-                            for ficha in listar_registros(dao_controller, FichaTreino)
-                            if ficha.id == item.id_ficha
-                        ),
-                        None,
-                    ),
-                ),
-                CampoFormulario(
-                    "exercicio",
-                    "Exercício",
-                    opcoes=lambda: listar_registros(dao_controller, Exercicio),
-                    exibir_opcao=lambda exercicio: f"{exercicio.id} | {exercicio.nome}",
-                    mensagem_sem_opcoes="Cadastre um exercício antes de adicionar itens.",
-                ),
-                CampoFormulario(
-                    "series",
-                    "Séries",
-                    conversor=texto_positivo,
-                    filtro="numeros",
-                ),
-                CampoFormulario(
-                    "repeticoes",
-                    "Repetições",
-                    conversor=texto_positivo,
-                    filtro="numeros",
-                ),
-            ),
-            (
-                ("ID", lambda item: item.id),
-                ("Ficha", lambda item: item.id_ficha),
-                ("Exercício", lambda item: getattr(item.exercicio, "nome", "")),
-                ("Séries", lambda item: item.series),
-                ("Repetições", lambda item: item.repeticoes),
-            ),
-            lambda novo_id, valores: ItemFicha(
-                novo_id,
-                exercicio=valores["exercicio"],
-                series=valores["series"],
-                repeticoes=valores["repeticoes"],
-                id_ficha=valores["ficha"].id,
-            ),
-            salvar_item_ficha,
-            atualizar_item_ficha,
-            apagar_item_ficha,
-            carregar_itens_ficha,
-            buscar_item_ficha,
-        ),
+        "Aluno": construir_aluno(dao_controller),
+        "Instrutor": construir_instrutor(dao_controller),
+        "Exercício": construir_exercicio(dao_controller),
+        "Ficha": construir_ficha(dao_controller),
+        "Item Ficha": construir_item_ficha(dao_controller),
     }
