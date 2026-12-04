@@ -2,7 +2,8 @@ from Entidade.Entidade import Entidade
 from Entidade.Aluno import Aluno
 from Entidade.Instrutor import Instrutor
 from Entidade.ItemFicha import ItemFicha
-from typing import List, Set
+from typing import List
+
 
 class FichaTreino(Entidade):
     # entidade de transação que agrupa instrutores e alunos.
@@ -23,7 +24,7 @@ class FichaTreino(Entidade):
 
     def __str__(self) -> str:
         linhas = []
-        linhas.append(f"FICHA DE TREINO: {self.id}")
+        linhas.append(f"FICHA DE TREINO: {super().__str__()}")
         linhas.append(f"ALUNO: {self.aluno if self.aluno else 'Não existe'}") # delega ao método da respectiva classe aluno para não quebrar encapsulamento. retorna não existe ao invez de nome se aluno não existir
         linhas.append(f"INSTRUTOR: {self.instrutor if self.instrutor else 'Não existe'}")
         linhas.append(f"EXERCÍCIOS:")

@@ -8,7 +8,7 @@ class Instrutor(Entidade):
         self.cref = cref
 
     def __str__(self) -> str:
-        return f"Instrutor(id={self.id}, nome='{self.nome}', cref='{self.cref}')"
+        return f"Instrutor({super().__str__()}, nome='{self.nome}', cref='{self.cref}')"
 
     @classmethod
     def getNameModel(cls) -> str:

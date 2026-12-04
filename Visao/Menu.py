@@ -43,11 +43,16 @@ class Menu(tk.Tk):
             for children in self.NESTED_SECTIONS.values()
             for child, _ in children
         }
-        return [
-            (entity.getNameModel(), entity.getNameModel())
-            for entity in self.dao_controller.DAOS
-            if entity.getNameModel() not in nested_section_keys
-        ]
+        sections = []
+        for entity in self.dao_controller.DAOS:
+            name = (
+                entity.getNameModel()
+                if hasattr(entity, "getNameModel")
+                else entity.__name__
+            )
+            if name not in nested_section_keys:
+                sections.append((name, name))
+        return sections
 
     def _configure_styles(self) -> None:
         style = ttk.Style(self)
@@ -163,7 +168,10 @@ class Menu(tk.Tk):
         self.navigation_buttons[key] = button
 
     def _register_pages(self) -> None:
-        self.pages["inicio"] = self._create_home_page()
+        home_page = self._create_home_page()
+        home_page.grid(row=0, column=0, sticky="nsew")
+        home_page.grid_remove()
+        self.pages["inicio"] = home_page
 
         for key, title in self.sections:
             nested_sections = self.NESTED_SECTIONS.get(key)
@@ -291,5 +299,8 @@ class Menu(tk.Tk):
             self._refresh_descendants(child)
 
     def _refresh_selected_tab(self, event) -> None:
-        selected_tab = event.widget.nametowidget(event.widget.select())
+        selected = event.widget.select()
+        if not selected:
+            return
+        selected_tab = event.widget.nametowidget(selected)
         self._refresh_descendants(selected_tab)

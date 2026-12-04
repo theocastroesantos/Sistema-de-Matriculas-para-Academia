@@ -8,7 +8,8 @@ class Aluno(Entidade):
         self.matricula = matricula
 
     def __str__(self) -> str:
-        return f"Aluno(id={self.id}, nome='{self.nome}', matricula='{self.matricula}')"
+        return f"Aluno({super().__str__()}, nome='{self.nome}', matricula='{self.matricula}')"
+
 
     @classmethod
     def getNameModel(cls) -> str:
