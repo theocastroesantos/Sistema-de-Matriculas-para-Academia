@@ -13,8 +13,8 @@ class Menu(tk.Tk):
 
     def __init__(
         self,
-        dao_controller=None,
-        form_factories: Mapping[str, FormFactory] | None = None,
+        dao_controller,
+        form_factories: Mapping[str, FormFactory],
     ):
         super().__init__()
 
@@ -24,7 +24,7 @@ class Menu(tk.Tk):
         self.configure(background="#f3f5f9")
 
         self.dao_controller = dao_controller
-        self.form_factories = dict(form_factories or {})
+        self.form_factories = dict(form_factories)
         self.pages: dict[str, tk.Widget] = {}
         self.navigation_buttons: dict[str, ttk.Button] = {}
         self.sections = self._get_sections()
@@ -35,9 +35,6 @@ class Menu(tk.Tk):
         self.show_page("inicio")
 
     def _get_sections(self) -> list[tuple[str, str]]:
-        if self.dao_controller is None:
-            return []
-
         nested_section_keys = {
             child
             for children in self.NESTED_SECTIONS.values()
@@ -45,11 +42,7 @@ class Menu(tk.Tk):
         }
         sections = []
         for entity in self.dao_controller.DAOS:
-            name = (
-                entity.getNameModel()
-                if hasattr(entity, "getNameModel")
-                else entity.__name__
-            )
+            name = entity.getNameModel()
             if name not in nested_section_keys:
                 sections.append((name, name))
         return sections
@@ -178,18 +171,13 @@ class Menu(tk.Tk):
             if nested_sections:
                 page = self._create_grouped_page(key, title, nested_sections)
             else:
-                page = self._create_form_page(self.content, key, title)
+                page = self._create_form_page(self.content, key)
             page.grid(row=0, column=0, sticky="nsew")
             page.grid_remove()
             self.pages[key] = page
 
-    def _create_form_page(
-        self, parent: ttk.Frame, key: str, title: str
-    ) -> tk.Widget:
-        factory = self.form_factories.get(key)
-        if factory is not None:
-            return factory(parent)
-        return self._create_form_placeholder(parent, title)
+    def _create_form_page(self, parent: ttk.Frame, key: str) -> tk.Widget:
+        return self.form_factories[key](parent)
 
     def _create_grouped_page(
         self,
@@ -208,9 +196,7 @@ class Menu(tk.Tk):
         for section_key, tab_title in ((key, title), *nested_sections):
             tab = ttk.Frame(notebook, style="App.TFrame", padding=20)
             notebook.add(tab, text=tab_title)
-            self._create_form_page(tab, section_key, tab_title).pack(
-                fill="both", expand=True
-            )
+            self._create_form_page(tab, section_key).pack(fill="both", expand=True)
 
         return page
 
@@ -254,26 +240,6 @@ class Menu(tk.Tk):
                 command=lambda page_key=key: self.show_page(page_key),
             ).pack(anchor="w")
 
-        return page
-
-    def _create_form_placeholder(self, parent: ttk.Frame, title: str) -> ttk.Frame:
-        page = ttk.Frame(parent, style="App.TFrame")
-        page.columnconfigure(0, weight=1)
-        ttk.Label(
-            page,
-            text=f"Formulário de {title}",
-            style="PageTitle.TLabel",
-        ).grid(row=0, column=0, sticky="w")
-        ttk.Label(
-            page,
-            text=(
-                "Esta área está pronta para receber o formulário desta seção. "
-                "Você pode conectá-lo pela opção form_factories."
-            ),
-            style="Body.TLabel",
-            wraplength=700,
-            justify="left",
-        ).grid(row=1, column=0, sticky="w", pady=(10, 0))
         return page
 
     def show_page(self, key: str) -> None:
