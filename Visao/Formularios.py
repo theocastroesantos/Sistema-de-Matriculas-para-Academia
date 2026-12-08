@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from tkinter import ttk
 
 from DAO.Excecao import PersistenceException
+from Visao.Cores import COR_ERRO, COR_STATUS_NORMAL
 
 
 @dataclass
@@ -488,7 +489,7 @@ class FormularioCadastro(ttk.Frame):
     def _mostrar_status(self, texto: str, erro: bool = False) -> None:
         self.status.configure(
             text=texto,
-            foreground="#b42318" if erro else "#52627a",
+            foreground=COR_ERRO if erro else COR_STATUS_NORMAL,
         )
 
 

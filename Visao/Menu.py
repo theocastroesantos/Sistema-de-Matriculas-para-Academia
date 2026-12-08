@@ -2,6 +2,16 @@ import tkinter as tk
 from collections.abc import Callable, Mapping
 from tkinter import ttk
 
+from Visao.Cores import (
+    COR_BRANCO,
+    COR_FUNDO_APP,
+    COR_MENU_ATIVO,
+    COR_MENU_HOVER,
+    COR_PRINCIPAL,
+    COR_TEXTO_MENU,
+    COR_TEXTO_SECUNDARIO,
+)
+
 
 FormFactory = Callable[[ttk.Frame], tk.Widget]
 
@@ -21,7 +31,7 @@ class Menu(tk.Tk):
         self.title("CODE FIT | Sistema de Matrículas")
         self.geometry("1200x760")
         self.minsize(900, 600)
-        self.configure(background="#f3f5f9")
+        self.configure(background=COR_FUNDO_APP)
 
         self.dao_controller = dao_controller
         self.form_factories = dict(form_factories)
@@ -49,18 +59,18 @@ class Menu(tk.Tk):
 
     def _configure_styles(self) -> None:
         style = ttk.Style(self)
-        style.configure("App.TFrame", background="#f3f5f9")
-        style.configure("Sidebar.TFrame", background="#172238")
+        style.configure("App.TFrame", background=COR_FUNDO_APP)
+        style.configure("Sidebar.TFrame", background=COR_PRINCIPAL)
         style.configure(
             "Brand.TLabel",
-            background="#172238",
-            foreground="#ffffff",
+            background=COR_PRINCIPAL,
+            foreground=COR_BRANCO,
             font=("Arial", 19, "bold"),
         )
         style.configure(
             "Nav.TButton",
-            background="#172238",
-            foreground="#d9e1ef",
+            background=COR_PRINCIPAL,
+            foreground=COR_TEXTO_MENU,
             anchor="w",
             padding=(18, 12),
             font=("Arial", 11),
@@ -68,47 +78,47 @@ class Menu(tk.Tk):
         )
         style.map(
             "Nav.TButton",
-            background=[("active", "#263651")],
-            foreground=[("active", "#ffffff")],
+            background=[("active", COR_MENU_HOVER)],
+            foreground=[("active", COR_BRANCO)],
         )
         style.configure(
             "Active.Nav.TButton",
-            background="#30466b",
-            foreground="#ffffff",
+            background=COR_MENU_ATIVO,
+            foreground=COR_BRANCO,
             anchor="w",
             padding=(18, 12),
             font=("Arial", 11, "bold"),
             borderwidth=0,
         )
-        style.map("Active.Nav.TButton", background=[("active", "#30466b")])
+        style.map("Active.Nav.TButton", background=[("active", COR_MENU_ATIVO)])
         style.configure(
             "PageTitle.TLabel",
-            background="#f3f5f9",
-            foreground="#172238",
+            background=COR_FUNDO_APP,
+            foreground=COR_PRINCIPAL,
             font=("Arial", 23, "bold"),
         )
         style.configure(
             "Body.TLabel",
-            background="#f3f5f9",
-            foreground="#65718a",
+            background=COR_FUNDO_APP,
+            foreground=COR_TEXTO_SECUNDARIO,
             font=("Arial", 11),
         )
         style.configure(
             "Card.TFrame",
-            background="#ffffff",
+            background=COR_BRANCO,
             relief="solid",
             borderwidth=1,
         )
         style.configure(
             "CardTitle.TLabel",
-            background="#ffffff",
-            foreground="#172238",
+            background=COR_BRANCO,
+            foreground=COR_PRINCIPAL,
             font=("Arial", 13, "bold"),
         )
         style.configure(
             "CardBody.TLabel",
-            background="#ffffff",
-            foreground="#65718a",
+            background=COR_BRANCO,
+            foreground=COR_TEXTO_SECUNDARIO,
             font=("Arial", 10),
         )
 
